@@ -1,4 +1,4 @@
-import { useState, useEffect, useReducer, useCallback, useMemo, createContext, useContext } from "react";
+import { useState, useEffect, useReducer, useMemo, createContext } from "react";
 
 // ─── CONTEXT & GLOBAL STATE ───────────────────────────────────────────────────
 const TeamContext = createContext(null);
