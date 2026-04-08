@@ -1,4 +1,6 @@
-import { useState, useEffect, useReducer, useMemo, createContext } from "react";
+import React, { useState, useEffect, useReducer, useMemo, createContext } from "react";
+import PropTypes from "prop-types";
+import { BrowserRouter as Router, Routes, Route, Link, useNavigate } from "react-router-dom";
 
 // ─── CONTEXT & GLOBAL STATE ───────────────────────────────────────────────────
 const TeamContext = createContext(null);
@@ -48,6 +50,73 @@ function buildPlayer(payload) {
     color: `hsl(${Math.random() * 360},70%,60%)`
   };
 }
+
+// ─── CLASS COMPONENT EXAMPLE (Component API, Constructors) ──────────────────
+class WelcomeBanner extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      message: `Welcome to ${props.teamName}!`,
+      showAnimation: false
+    };
+    console.log('WelcomeBanner constructor called');
+  }
+
+  componentDidMount() {
+    console.log('WelcomeBanner mounted');
+    setTimeout(() => {
+      this.setState({ showAnimation: true });
+    }, 500);
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.teamName !== this.props.teamName) {
+      this.setState({ message: `Welcome to ${this.props.teamName}!` });
+    }
+  }
+
+  componentWillUnmount() {
+    console.log('WelcomeBanner will unmount');
+  }
+
+  render() {
+    const { teamName, playerCount } = this.props;
+    const { message, showAnimation } = this.state;
+
+    return (
+      <div style={{
+        background: "linear-gradient(135deg, #0f0f0f 0%, #1a1400 50%, #0f0f0f 100%)",
+        border: "1px solid #ffd70033", borderRadius: "20px", padding: "48px 40px",
+        marginBottom: "32px", position: "relative", overflow: "hidden",
+        transform: showAnimation ? "scale(1)" : "scale(0.95)",
+        opacity: showAnimation ? 1 : 0,
+        transition: "all 0.5s ease"
+      }}>
+        <div style={{ position: "absolute", top: "-60px", right: "-60px", width: "300px", height: "300px", background: "radial-gradient(circle, #ffd70015, transparent)", borderRadius: "50%" }} />
+        <div style={{ position: "absolute", bottom: "-40px", left: "30%", width: "200px", height: "200px", background: "radial-gradient(circle, #ff4d4d10, transparent)", borderRadius: "50%" }} />
+        <div style={{ fontSize: "11px", color: "#ffd700", fontFamily: "monospace", letterSpacing: "4px", marginBottom: "12px" }}>ESPORTS TEAM DASHBOARD</div>
+        <div style={{ fontSize: "72px", fontWeight: 900, color: "#fff", fontFamily: "'Bebas Neue', cursive", letterSpacing: "8px", lineHeight: 1, marginBottom: "8px" }}>
+          {teamName} <span style={{ color: "#ffd700", textShadow: "0 0 40px #ffd70088" }}>TAG</span>
+        </div>
+        <div style={{ fontSize: "14px", color: "#666", fontFamily: "monospace" }}>• {message} • {playerCount} players registered</div>
+        <div style={{ display: "flex", gap: "16px", marginTop: "24px" }}>
+          {['#1 Regional Rank', 'VIT VGL Champion'].map(b => (
+            <span key={b} style={{ fontSize: "10px", padding: "4px 14px", borderRadius: "20px", border: "1px solid #ffd70044", color: "#ffd700", fontFamily: "monospace", background: "#ffd70011" }}>{b}</span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+}
+
+WelcomeBanner.propTypes = {
+  teamName: PropTypes.string.isRequired,
+  playerCount: PropTypes.number.isRequired
+};
+
+WelcomeBanner.defaultProps = {
+  teamName: "TEAM"
+};
 
 // ─── PROP TYPES VALIDATION (manual) ──────────────────────────────────────────
 function validatePlayer(player) {
@@ -144,6 +213,14 @@ function StatCard({ icon, label, value, accent, trend }) {
   );
 }
 
+StatCard.propTypes = {
+  icon: PropTypes.string.isRequired,
+  label: PropTypes.string.isRequired,
+  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+  accent: PropTypes.string.isRequired,
+  trend: PropTypes.string
+};
+
 // ─── PLAYER CARD ──────────────────────────────────────────────────────────────
 function PlayerCard({ player, onRemove, onView, onEdit }) {
   if (!validatePlayer(player)) return null;
@@ -210,6 +287,22 @@ function PlayerCard({ player, onRemove, onView, onEdit }) {
     </div>
   );
 }
+
+PlayerCard.propTypes = {
+  player: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    name: PropTypes.string.isRequired,
+    role: PropTypes.string.isRequired,
+    kills: PropTypes.number.isRequired,
+    matches: PropTypes.number.isRequired,
+    status: PropTypes.string.isRequired,
+    avatar: PropTypes.string.isRequired,
+    color: PropTypes.string.isRequired
+  }).isRequired,
+  onRemove: PropTypes.func.isRequired,
+  onView: PropTypes.func.isRequired,
+  onEdit: PropTypes.func.isRequired
+};
 
 // ─── MODAL ────────────────────────────────────────────────────────────────────
 function PlayerModal({ player, onClose }) {
@@ -290,9 +383,8 @@ function PlayerEditModal({ player, onClose, onSave }) {
   );
 }
 
-// ─── NAV ──────────────────────────────────────────────────────────────────────
-function Nav({ active, setActive }) {
-  const pages = ["Home", "Players", "Match Stats", "Analytics", "Add Player"];
+// ─── NAV WITH ROUTING ─────────────────────────────────────────────────────────
+function Nav() {
   return (
     <nav style={{
       background: "#0d0d0d", borderBottom: "1px solid #1e1e1e", padding: "0 32px",
@@ -301,14 +393,11 @@ function Nav({ active, setActive }) {
       <div style={{ fontSize: "22px", fontWeight: 900, color: "#ffd700", fontFamily: "'Bebas Neue', cursive", letterSpacing: "4px", marginRight: "40px", padding: "18px 0" }}>
         ⚡ TAG
       </div>
-      {pages.map(p => (
-        <button key={p} onClick={() => setActive(p)} style={{
-          padding: "18px 16px", background: "none", border: "none", cursor: "pointer",
-          color: active === p ? "#ffd700" : "#555", fontSize: "11px", fontFamily: "monospace",
-          textTransform: "uppercase", letterSpacing: "1.5px", borderBottom: active === p ? "2px solid #ffd700" : "2px solid transparent",
-          transition: "color 0.2s", whiteSpace: "nowrap"
-        }}>{p}</button>
-      ))}
+      <Link to="/" style={{ padding: "18px 16px", background: "none", border: "none", cursor: "pointer", color: "#555", fontSize: "11px", fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "1.5px", borderBottom: "2px solid transparent", transition: "color 0.2s", textDecoration: "none" }}>Home</Link>
+      <Link to="/players" style={{ padding: "18px 16px", background: "none", border: "none", cursor: "pointer", color: "#555", fontSize: "11px", fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "1.5px", borderBottom: "2px solid transparent", transition: "color 0.2s", textDecoration: "none" }}>Players</Link>
+      <Link to="/matches" style={{ padding: "18px 16px", background: "none", border: "none", cursor: "pointer", color: "#555", fontSize: "11px", fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "1.5px", borderBottom: "2px solid transparent", transition: "color 0.2s", textDecoration: "none" }}>Match Stats</Link>
+      <Link to="/analytics" style={{ padding: "18px 16px", background: "none", border: "none", cursor: "pointer", color: "#555", fontSize: "11px", fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "1.5px", borderBottom: "2px solid transparent", transition: "color 0.2s", textDecoration: "none" }}>Analytics</Link>
+      <Link to="/add-player" style={{ padding: "18px 16px", background: "none", border: "none", cursor: "pointer", color: "#555", fontSize: "11px", fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "1.5px", borderBottom: "2px solid transparent", transition: "color 0.2s", textDecoration: "none" }}>Add Player</Link>
     </nav>
   );
 }
@@ -318,25 +407,8 @@ function HomePage({ players, matches }) {
   const totalKills = useMemo(() => players.reduce((s, p) => s + p.kills, 0), [players]);
   return (
     <div style={{ padding: "40px 32px", maxWidth: "1200px", margin: "0 auto" }}>
-      {/* Hero */}
-      <div style={{
-        background: "linear-gradient(135deg, #0f0f0f 0%, #1a1400 50%, #0f0f0f 100%)",
-        border: "1px solid #ffd70033", borderRadius: "20px", padding: "48px 40px",
-        marginBottom: "32px", position: "relative", overflow: "hidden"
-      }}>
-        <div style={{ position: "absolute", top: "-60px", right: "-60px", width: "300px", height: "300px", background: "radial-gradient(circle, #ffd70015, transparent)", borderRadius: "50%" }} />
-        <div style={{ position: "absolute", bottom: "-40px", left: "30%", width: "200px", height: "200px", background: "radial-gradient(circle, #ff4d4d10, transparent)", borderRadius: "50%" }} />
-        <div style={{ fontSize: "11px", color: "#ffd700", fontFamily: "monospace", letterSpacing: "4px", marginBottom: "12px" }}>ESPORTS TEAM DASHBOARD</div>
-        <div style={{ fontSize: "72px", fontWeight: 900, color: "#fff", fontFamily: "'Bebas Neue', cursive", letterSpacing: "8px", lineHeight: 1, marginBottom: "8px" }}>
-          TEAM <span style={{ color: "#ffd700", textShadow: "0 0 40px #ffd70088" }}>TAG</span>
-        </div>
-        <div style={{ fontSize: "14px", color: "#666", fontFamily: "monospace" }}>• Dominating the battlefield</div>
-        <div style={{ display: "flex", gap: "16px", marginTop: "24px" }}>
-          {['#1 Regional Rank', 'VIT VGL Champion'].map(b => (
-            <span key={b} style={{ fontSize: "10px", padding: "4px 14px", borderRadius: "20px", border: "1px solid #ffd70044", color: "#ffd700", fontFamily: "monospace", background: "#ffd70011" }}>{b}</span>
-          ))}
-        </div>
-      </div>
+      {/* Hero - Using Class Component */}
+      <WelcomeBanner teamName="TEAM" playerCount={players.length} />
 
       {/* Stats */}
       <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", marginBottom: "32px" }}>
@@ -618,7 +690,8 @@ function AnalyticsPage({ players, matches }) {
   );
 }
 
-function AddPlayerPage({ dispatch, setActive }) {
+function AddPlayerPage({ dispatch }) {
+  const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", role: "IGL", kills: "", matches: "", status: "Active" });
   const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState(false);
@@ -648,7 +721,7 @@ function AddPlayerPage({ dispatch, setActive }) {
     if (Object.keys(e).length) return;
     dispatch({ type: "ADD_PLAYER", payload: { ...form, kills: Number(form.kills), matches: Number(form.matches) } });
     setSuccess(true);
-    setTimeout(() => { setSuccess(false); setActive("Players"); }, 1200);
+    setTimeout(() => { setSuccess(false); navigate("/players"); }, 1200);
     setForm({ name: "", role: "IGL", kills: "", matches: "", status: "Active" });
   };
 
@@ -706,7 +779,6 @@ function AddPlayerPage({ dispatch, setActive }) {
 // ─── ROOT APP ─────────────────────────────────────────────────────────────────
 export default function App() {
   const [state, dispatch] = useReducer(teamReducer, { players: initialPlayers, matches: initialMatches });
-  const [active, setActive] = useState("Home");
 
   useEffect(() => {
     document.title = "TAG | Esports Dashboard";
@@ -714,24 +786,28 @@ export default function App() {
 
   return (
     <TeamContext.Provider value={{ state, dispatch }}>
-      <div style={{ minHeight: "100vh", background: "#0d0d0d", color: "#fff" }}>
-        <style>{`
-          @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;700&display=swap');
-          * { box-sizing: border-box; margin: 0; padding: 0; }
-          body { background: #0d0d0d; }
-          ::-webkit-scrollbar { width: 4px; }
-          ::-webkit-scrollbar-track { background: #111; }
-          ::-webkit-scrollbar-thumb { background: #ffd70044; border-radius: 2px; }
-          select option { background: #141414; }
-          button:focus { outline: 2px solid #ffd70066; outline-offset: 2px; }
-        `}</style>
-        <Nav active={active} setActive={setActive} />
-        {active === "Home"        && <HomePage       players={state.players} matches={state.matches} />}
-        {active === "Players"     && <PlayersPage    players={state.players} dispatch={dispatch} />}
-        {active === "Match Stats" && <MatchStatsPage matches={state.matches} onAddMatch={match => dispatch({ type: "ADD_MATCH", payload: match })} />}
-        {active === "Analytics"   && <AnalyticsPage  players={state.players} matches={state.matches} />}
-        {active === "Add Player"  && <AddPlayerPage  dispatch={dispatch} setActive={setActive} />}
-      </div>
+      <Router>
+        <div style={{ minHeight: "100vh", background: "#0d0d0d", color: "#fff" }}>
+          <style>{`
+            @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;700&display=swap');
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body { background: #0d0d0d; }
+            ::-webkit-scrollbar { width: 4px; }
+            ::-webkit-scrollbar-track { background: #111; }
+            ::-webkit-scrollbar-thumb { background: #ffd70044; border-radius: 2px; }
+            select option { background: #141414; }
+            button:focus { outline: 2px solid #ffd70066; outline-offset: 2px; }
+          `}</style>
+          <Nav />
+          <Routes>
+            <Route path="/" element={<HomePage players={state.players} matches={state.matches} />} />
+            <Route path="/players" element={<PlayersPage players={state.players} dispatch={dispatch} />} />
+            <Route path="/matches" element={<MatchStatsPage matches={state.matches} onAddMatch={match => dispatch({ type: "ADD_MATCH", payload: match })} />} />
+            <Route path="/analytics" element={<AnalyticsPage players={state.players} matches={state.matches} />} />
+            <Route path="/add-player" element={<AddPlayerPage dispatch={dispatch} />} />
+          </Routes>
+        </div>
+      </Router>
     </TeamContext.Provider>
   );
 }
